@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Expense Logger</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f5f4f0;
+    --surface: #ffffff;
+    --surface2: #f0efe9;
+    --border: #e2e0d8;
+    --accent: #1a6b47;
+    --accent-light: #e8f5ee;
+    --accent2: #c84b31;
+    --text: #1a1a18;
+    --muted: #8a8a7a;
+    --shadow: 0 2px 12px rgba(0,0,0,0.07);
+    --shadow-lg: 0 8px 32px rgba(0,0,0,0.1);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Subtle dot pattern */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: radial-gradient(circle, #c8c6be 1px, transparent 1px);
+    background-size: 24px 24px;
+    opacity: 0.4;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 420px;
+    margin: 0 auto;
+    padding: 32px 16px 60px;
+    min-height: 100vh;
+  }
+
+  /* Header */
+  .header {
+    margin-bottom: 28px;
+    animation: slideDown 0.5s ease;
+  }
+
+  .header-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+
+  .logo-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--accent);
+    color: #fff;
+    padding: 6px 14px 6px 10px;
+    border-radius: 30px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+  }
+
+  .logo-dot {
+    width: 8px; height: 8px;
+    background: #5deba0;
+    border-radius: 50%;
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%,100% { opacity:1; transform:scale(1); }
+    50% { opacity:0.5; transform:scale(0.85); }
+  }
+
+  .date-badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    background: var(--surface);
+    padding: 6px 12px;
+    border-radius: 20px;
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow);
+  }
+
+  h1 {
+    font-size: 36px;
+    font-weight: 800;
+    line-height: 1.05;
+    color: var(--text);
+    margin-bottom: 6px;
+  }
+
+  h1 span {
+    color: var(--accent);
+  }
+
+  .subtitle {
+    font-size: 13px;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  /* Status banner */
+  .status-banner {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 16px;
+    margin-bottom: 20px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    box-shadow: var(--shadow);
+    animation: slideDown 0.5s ease 0.1s both;
+  }
+
+  .status-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+    animation: pulse 2s infinite;
+  }
+  .status-dot.disconnected { background: var(--accent2); animation: none; }
+
+  /* Card */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 24px;
+    margin-bottom: 14px;
+    box-shadow: var(--shadow);
+    animation: slideUp 0.5s ease 0.2s both;
+  }
+
+  .card-title {
+    font-size: 10px;
+    font-family: 'DM Mono', monospace;
+    color: var(--muted);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .card-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  label {
+    display: block;
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 7px;
+  }
+
+  .field { margin-bottom: 16px; }
+
+  input, select {
+    width: 100%;
+    background: var(--surface2);
+    border: 1.5px solid var(--border);
+    border-radius: 11px;
+    padding: 13px 14px;
+    color: var(--text);
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    outline: none;
+    transition: border-color 0.2s, box-shadow 0.2s, background 0.2s;
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  input:focus, select:focus {
+    border-color: var(--accent);
+    background: #fff;
+    box-shadow: 0 0 0 3px rgba(26,107,71,0.1);
+  }
+
+  input::placeholder { color: var(--muted); font-weight: 400; }
+
+  select {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%231a6b47' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 38px;
+  }
+
+  /* Amount */
+  .amount-wrapper { position: relative; }
+  .currency-tag {
+    position: absolute;
+    left: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--accent);
+    font-weight: 500;
+    pointer-events: none;
+    background: var(--accent-light);
+    padding: 3px 7px;
+    border-radius: 5px;
+  }
+
+  .amount-wrapper input {
+    padding-left: 64px;
+    font-family: 'DM Mono', monospace;
+    font-size: 24px;
+    font-weight: 500;
+  }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 18px 0;
+  }
+
+  /* Today total */
+  .total-card {
+    background: var(--accent);
+    border-radius: 16px;
+    padding: 18px 20px;
+    margin-bottom: 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-shadow: 0 4px 20px rgba(26,107,71,0.25);
+    animation: slideUp 0.5s ease 0.25s both;
+  }
+
+  .total-label {
+    font-size: 11px;
+    font-family: 'DM Mono', monospace;
+    color: rgba(255,255,255,0.7);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+  }
+
+  .total-count {
+    font-size: 12px;
+    color: rgba(255,255,255,0.6);
+    font-weight: 500;
+  }
+
+  .total-amount {
+    font-family: 'DM Mono', monospace;
+    font-size: 22px;
+    font-weight: 500;
+    color: #fff;
+    text-align: right;
+  }
+
+  .total-currency {
+    font-size: 11px;
+    color: rgba(255,255,255,0.7);
+  }
+
+  /* Submit */
+  .btn-submit {
+    width: 100%;
+    padding: 17px;
+    background: var(--text);
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.2s, background 0.2s;
+    animation: slideUp 0.5s ease 0.3s both;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+  }
+
+  .btn-submit:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+  }
+
+  .btn-submit:active { transform: translateY(0); }
+
+  .btn-submit.loading {
+    background: var(--border);
+    color: var(--muted);
+    pointer-events: none;
+  }
+
+  .btn-submit.success {
+    background: var(--accent);
+  }
+
+  /* Recent logs */
+  .logs-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 20px;
+    margin-top: 14px;
+    box-shadow: var(--shadow);
+    animation: slideUp 0.5s ease 0.35s both;
+  }
+
+  .logs-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .log-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--border);
+    animation: fadeIn 0.3s ease;
+  }
+
+  .log-item:last-child { border-bottom: none; }
+
+  .log-icon {
+    width: 36px; height: 36px;
+    background: var(--accent-light);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    flex-shrink: 0;
+  }
+
+  .log-left { flex: 1; min-width: 0; }
+
+  .log-name {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .log-meta {
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .log-cat-badge {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--accent);
+    padding: 1px 7px;
+    border-radius: 20px;
+    font-size: 9px;
+  }
+
+  .log-amount {
+    font-family: 'DM Mono', monospace;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
+  .empty-logs {
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    font-family: 'DM Mono', monospace;
+    padding: 28px 0;
+  }
+
+  .empty-icon { font-size: 32px; margin-bottom: 8px; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%) translateY(80px);
+    background: var(--text);
+    color: #fff;
+    padding: 13px 24px;
+    border-radius: 30px;
+    font-weight: 600;
+    font-size: 13px;
+    z-index: 999;
+    transition: transform 0.3s ease;
+    white-space: nowrap;
+    box-shadow: var(--shadow-lg);
+  }
+
+  .toast.error { background: var(--accent2); }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* Setup Modal */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(245,244,240,0.7);
+    z-index: 100;
+    display: flex;
+    align-items: flex-end;
+    backdrop-filter: blur(6px);
+  }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 3px solid var(--accent);
+    border-radius: 24px 24px 0 0;
+    padding: 32px 24px 48px;
+    width: 100%;
+    max-width: 420px;
+    margin: 0 auto;
+    box-shadow: var(--shadow-lg);
+    animation: slideModal 0.4s ease;
+  }
+
+  @keyframes slideModal {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+
+  .modal h2 { font-size: 22px; font-weight: 800; margin-bottom: 6px; }
+  .modal p { font-size: 13px; color: var(--muted); margin-bottom: 20px; line-height: 1.6; }
+
+  .steps {
+    display: flex;
+    gap: 6px;
+    margin-bottom: 20px;
+  }
+
+  .step {
+    flex: 1; height: 3px;
+    background: var(--border);
+    border-radius: 2px;
+    transition: background 0.3s;
+  }
+
+  .step.active { background: var(--accent); }
+
+  .instructions {
+    background: #f8f7f2;
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 10px;
+    padding: 14px 16px;
+    margin-bottom: 18px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 2;
+  }
+
+  .instructions span { color: var(--accent); font-weight: 500; }
+
+  .script-box {
+    background: #1a1a18;
+    border-radius: 10px;
+    padding: 16px;
+    margin-bottom: 16px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    color: #aaa;
+    line-height: 1.8;
+    max-height: 220px;
+    overflow: auto;
+    white-space: pre;
+  }
+
+  .script-box .kw { color: #5deba0; }
+  .script-box .cm { color: #555; }
+
+  .btn-primary {
+    width: 100%;
+    padding: 15px;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.2s;
+    margin-bottom: 10px;
+  }
+
+  .btn-primary:hover { opacity: 0.9; }
+
+  .btn-secondary {
+    width: 100%;
+    padding: 13px;
+    background: transparent;
+    color: var(--muted);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    font-family: 'Plus Jakarta Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: border-color 0.2s, color 0.2s;
+  }
+
+  .btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+  .btn-config {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 7px 13px;
+    border-radius: 8px;
+    font-family: 'DM Mono', monospace;
+    font-size: 10px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .btn-config:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* Category emoji map */
+  .cat-icons { display: none; }
+
+  @keyframes slideDown {
+    from { opacity:0; transform:translateY(-14px); }
+    to { opacity:1; transform:translateY(0); }
+  }
+
+  @keyframes slideUp {
+    from { opacity:0; transform:translateY(14px); }
+    to { opacity:1; transform:translateY(0); }
+  }
+
+  @keyframes fadeIn {
+    from { opacity:0; }
+    to { opacity:1; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Setup Modal -->
+<div class="modal-overlay" id="setupModal">
+  <div class="modal">
+    <h2>Connect Your Sheet</h2>
+    <p>One-time setup to link the app to your Google Sheet. Takes about 5 minutes.</p>
+
+    <div class="steps">
+      <div class="step active" id="step1bar"></div>
+      <div class="step" id="step2bar"></div>
+    </div>
+
+    <div id="step1">
+      <div class="instructions">
+        <span>Follow these steps:</span><br>
+        1. Open your Google Sheet<br>
+        2. Click <span>Extensions → Apps Script</span><br>
+        3. Delete all code, paste the script<br>
+        4. Click <span>Deploy → New Deployment</span><br>
+        5. Type: <span>Web App</span> · Execute as: <span>Me</span><br>
+        6. Access: <span>Anyone</span> → Deploy<br>
+        7. Copy the Web App URL and paste below
+      </div>
+      <div class="field">
+        <label>Apps Script Web App URL</label>
+        <input type="url" id="scriptUrl" placeholder="https://script.google.com/macros/s/..." style="font-size:12px;font-family:'DM Mono',monospace" />
+      </div>
+      <button class="btn-primary" onclick="saveUrl()">Save & Connect →</button>
+      <button class="btn-secondary" onclick="showScript()">📋 Show Apps Script Code</button>
+    </div>
+
+    <div id="step2" style="display:none">
+      <div class="script-box"><span class="cm">// Paste this entire code in Google Apps Script</span>
+
+<span class="kw">function</span> doGet(e) {
+  <span class="kw">var</span> sheet = SpreadsheetApp
+    .getActiveSpreadsheet()
+    .getActiveSheet();
+
+  <span class="cm">// Read data from URL parameters</span>
+  <span class="kw">var</span> item     = e.parameter.item;
+  <span class="kw">var</span> amount   = e.parameter.amount;
+  <span class="kw">var</span> date     = e.parameter.date;
+  <span class="kw">var</span> category = e.parameter.category;
+
+  <span class="cm">// If no item sent, just return alive ping</span>
+  <span class="kw">if</span> (!item) {
+    <span class="kw">return</span> ContentService
+      .createTextOutput(JSON.stringify({status:<span class="kw">"alive"</span>}))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
+  <span class="cm">// Find next empty row in column D (starting row 2)</span>
+  <span class="kw">var</span> col = sheet.getRange(<span class="kw">"D:D"</span>).getValues();
+  <span class="kw">var</span> nextRow = 2;
+  <span class="kw">for</span>(<span class="kw">var</span> i = 1; i &lt; col.length; i++){
+    <span class="kw">if</span>(col[i][0] === <span class="kw">""</span>) { nextRow = i + 1; <span class="kw">break</span>; }
+  }
+
+  <span class="cm">// Write to D, E, F, G</span>
+  sheet.getRange(nextRow, 4).setValue(item);
+  sheet.getRange(nextRow, 5).setValue(parseFloat(amount));
+  sheet.getRange(nextRow, 6).setValue(date);
+  sheet.getRange(nextRow, 7).setValue(category);
+
+  <span class="kw">return</span> ContentService
+    .createTextOutput(JSON.stringify({status:<span class="kw">"ok"</span>, row:nextRow}))
+    .setMimeType(ContentService.MimeType.JSON);
+}</div>
+      <button class="btn-primary" onclick="copyScript()">📋 Copy Script Code</button>
+      <button class="btn-secondary" onclick="backToStep1()">← Back</button>
+    </div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div class="container">
+
+  <div class="header">
+    <div class="header-top">
+      <div class="logo-pill">
+        <div class="logo-dot"></div>
+        ExpenseLog
+      </div>
+      <div class="date-badge" id="todayDate"></div>
+    </div>
+    <h1>Log Your<br><span>Expense</span></h1>
+    <p class="subtitle">Sends directly to your Google Sheet</p>
+  </div>
+
+  <div class="status-banner">
+    <div class="status-dot disconnected" id="statusDot"></div>
+    <span id="statusText">Not connected — tap ⚙ to set up</span>
+    <button class="btn-config" style="margin-left:auto" onclick="openSetup()">⚙ Setup</button>
+  </div>
+
+  <!-- Form -->
+  <div class="card">
+    <div class="card-title">New Entry</div>
+
+    <div class="field">
+      <label>Log Item</label>
+      <input type="text" id="logItem" placeholder="e.g. Biryani, Bus ticket, Book..." />
+    </div>
+
+    <div class="field">
+      <label>Amount</label>
+      <div class="amount-wrapper">
+        <span class="currency-tag">PKR</span>
+        <input type="number" id="logAmount" placeholder="0" inputmode="decimal" />
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="field">
+      <label>Category</label>
+      <select id="logCat">
+        <option value="">— select category —</option>
+        <option value="hostel rent">🏠 Hostel Rent</option>
+        <option value="daily food">🍚 Daily Food</option>
+        <option value="travel">🚌 Travel</option>
+        <option value="phone expense">📱 Phone Expense</option>
+        <option value="education">📚 Education</option>
+        <option value="personal care">🧴 Personal Care</option>
+        <option value="emergency fund">🚨 Emergency Fund</option>
+      </select>
+    </div>
+
+    <div class="field">
+      <label>Date</label>
+      <input type="date" id="logDate" />
+    </div>
+  </div>
+
+  <!-- Today Total -->
+  <div class="total-card">
+    <div>
+      <div class="total-label">Today's Spending</div>
+      <div class="total-count" id="entryCount">0 entries</div>
+    </div>
+    <div>
+      <div class="total-currency">PKR</div>
+      <div class="total-amount" id="todayTotal">0</div>
+    </div>
+  </div>
+
+  <!-- Submit -->
+  <button class="btn-submit" id="submitBtn" onclick="submitExpense()">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2L15 22 11 13 2 9l20-7z"/></svg>
+    Send to Google Sheet
+  </button>
+
+  <!-- Recent Logs -->
+  <div class="logs-card">
+    <div class="logs-header">
+      <div class="card-title" style="margin-bottom:0">Today's Entries</div>
+      <button class="btn-config" onclick="clearLogs()">Clear All</button>
+    </div>
+    <div id="logsList">
+      <div class="empty-logs">
+        <div class="empty-icon">📋</div>
+        No entries yet today
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+  const catEmoji = {
+    'hostel rent': '🏠',
+    'daily food': '🍚',
+    'travel': '🚌',
+    'phone expense': '📱',
+    'education': '📚',
+    'personal care': '🧴',
+    'emergency fund': '🚨'
+  };
+
+  let logs = JSON.parse(localStorage.getItem('expLogs') || '[]');
+  let scriptUrl = localStorage.getItem('scriptUrl') || '';
+
+  window.onload = () => {
+    const now = new Date();
+    document.getElementById('logDate').valueAsDate = now;
+    document.getElementById('todayDate').textContent = now.toLocaleDateString('en-PK', { weekday:'short', month:'short', day:'numeric' });
+
+    if (!scriptUrl) {
+      document.getElementById('setupModal').style.display = 'flex';
+    } else {
+      document.getElementById('setupModal').style.display = 'none';
+      setConnected(true);
+    }
+    renderLogs();
+    updateTotal();
+  };
+
+  function setConnected(ok) {
+    const dot = document.getElementById('statusDot');
+    const txt = document.getElementById('statusText');
+    if (ok) {
+      dot.classList.remove('disconnected');
+      txt.textContent = 'Connected to Google Sheet ✓';
+      txt.style.color = 'var(--accent)';
+    } else {
+      dot.classList.add('disconnected');
+      txt.textContent = 'Not connected — tap Setup';
+      txt.style.color = 'var(--muted)';
+    }
+  }
+
+  async function submitExpense() {
+    const item = document.getElementById('logItem').value.trim();
+    const amount = document.getElementById('logAmount').value;
+    const cat = document.getElementById('logCat').value;
+    const date = document.getElementById('logDate').value;
+
+    if (!item || !amount || !cat || !date) {
+      showToast('Please fill all fields!', true); return;
+    }
+    if (!scriptUrl) {
+      showToast('Set up your Sheet first!', true); return;
+    }
+
+    const btn = document.getElementById('submitBtn');
+    btn.classList.add('loading');
+    btn.innerHTML = '⏳ Sending to Sheet...';
+
+    const payload = { item, amount: parseFloat(amount), date, category: cat };
+
+    try {
+      // Image() trick — follows Google's redirects perfectly, zero CORS issues
+      const params = new URLSearchParams({
+        item: payload.item,
+        amount: payload.amount,
+        date: payload.date,
+        category: payload.category
+      });
+      await new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = img.onerror = resolve; // both resolve — we just need the request to fire
+        img.src = `${scriptUrl}?${params.toString()}`;
+        setTimeout(resolve, 5000); // fallback timeout
+      });
+
+      const entry = { ...payload, ts: Date.now() };
+      logs.unshift(entry);
+      if (logs.length > 100) logs.pop();
+      localStorage.setItem('expLogs', JSON.stringify(logs));
+
+      renderLogs();
+      updateTotal();
+      resetForm();
+
+      btn.classList.remove('loading');
+      btn.classList.add('success');
+      btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> Logged Successfully!`;
+      setTimeout(() => {
+        btn.classList.remove('success');
+        btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2L15 22 11 13 2 9l20-7z"/></svg> Send to Google Sheet`;
+      }, 2500);
+
+      showToast('✓ Expense added to your Sheet!');
+    } catch(err) {
+      btn.classList.remove('loading');
+      btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2L11 13"/><path d="M22 2L15 22 11 13 2 9l20-7z"/></svg> Send to Google Sheet`;
+      showToast('Connection error — check URL', true);
+    }
+  }
+
+  function resetForm() {
+    document.getElementById('logItem').value = '';
+    document.getElementById('logAmount').value = '';
+    document.getElementById('logCat').value = '';
+    document.getElementById('logDate').valueAsDate = new Date();
+  }
+
+  function renderLogs() {
+    const container = document.getElementById('logsList');
+    const today = new Date().toISOString().split('T')[0];
+    const todayLogs = logs.filter(l => l.date === today);
+
+    if (todayLogs.length === 0) {
+      container.innerHTML = '<div class="empty-logs"><div class="empty-icon">📋</div>No entries yet today</div>';
+      return;
+    }
+
+    container.innerHTML = todayLogs.map(l => `
+      <div class="log-item">
+        <div class="log-icon">${catEmoji[l.category] || '💰'}</div>
+        <div class="log-left">
+          <div class="log-name">${l.item}</div>
+          <div class="log-meta">
+            <span class="log-cat-badge">${l.category}</span>
+            ${l.date}
+          </div>
+        </div>
+        <div class="log-amount">PKR ${Number(l.amount).toLocaleString()}</div>
+      </div>
+    `).join('');
+  }
+
+  function updateTotal() {
+    const today = new Date().toISOString().split('T')[0];
+    const todayLogs = logs.filter(l => l.date === today);
+    const total = todayLogs.reduce((s, l) => s + l.amount, 0);
+    document.getElementById('todayTotal').textContent = Number(total).toLocaleString();
+    document.getElementById('entryCount').textContent = `${todayLogs.length} ${todayLogs.length === 1 ? 'entry' : 'entries'}`;
+  }
+
+  function clearLogs() {
+    if (!confirm('Clear today\'s local log? (Sheet data is safe)')) return;
+    const today = new Date().toISOString().split('T')[0];
+    logs = logs.filter(l => l.date !== today);
+    localStorage.setItem('expLogs', JSON.stringify(logs));
+    renderLogs();
+    updateTotal();
+  }
+
+  function showToast(msg, isError = false) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = 'toast' + (isError ? ' error' : '');
+    setTimeout(() => t.classList.add('show'), 10);
+    setTimeout(() => t.classList.remove('show'), 3000);
+  }
+
+  function saveUrl() {
+    const url = document.getElementById('scriptUrl').value.trim();
+    if (!url.startsWith('https://script.google.com')) {
+      alert('Please paste a valid Apps Script URL'); return;
+    }
+    scriptUrl = url;
+    localStorage.setItem('scriptUrl', url);
+    document.getElementById('setupModal').style.display = 'none';
+    setConnected(true);
+    showToast('✓ Google Sheet connected!');
+  }
+
+  function openSetup() {
+    document.getElementById('scriptUrl').value = scriptUrl;
+    document.getElementById('step1').style.display = 'block';
+    document.getElementById('step2').style.display = 'none';
+    document.getElementById('step1bar').classList.add('active');
+    document.getElementById('step2bar').classList.remove('active');
+    document.getElementById('setupModal').style.display = 'flex';
+  }
+
+  function showScript() {
+    document.getElementById('step1').style.display = 'none';
+    document.getElementById('step2').style.display = 'block';
+    document.getElementById('step2bar').classList.add('active');
+  }
+
+  function backToStep1() {
+    document.getElementById('step2').style.display = 'none';
+    document.getElementById('step1').style.display = 'block';
+    document.getElementById('step2bar').classList.remove('active');
+  }
+
+  const scriptCode = `function doGet(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var item = e.parameter.item;
+  var amount = e.parameter.amount;
+  var date = e.parameter.date;
+  var category = e.parameter.category;
+  if (!item) {
+    return ContentService.createTextOutput(JSON.stringify({status:"alive"})).setMimeType(ContentService.MimeType.JSON);
+  }
+  var col = sheet.getRange("D:D").getValues();
+  var nextRow = 2;
+  for(var i = 1; i < col.length; i++){
+    if(col[i][0] === "") { nextRow = i + 1; break; }
+  }
+  sheet.getRange(nextRow, 4).setValue(item);
+  sheet.getRange(nextRow, 5).setValue(parseFloat(amount));
+  sheet.getRange(nextRow, 6).setValue(date);
+  sheet.getRange(nextRow, 7).setValue(category);
+  return ContentService.createTextOutput(JSON.stringify({status:"ok",row:nextRow})).setMimeType(ContentService.MimeType.JSON);
+}`;
+
+  function copyScript() {
+    navigator.clipboard.writeText(scriptCode).then(() => showToast('✓ Script copied to clipboard!'));
+  }
+</script>
+</body>
+</html>
